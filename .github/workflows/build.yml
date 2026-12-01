@@ -1,4 +1,4 @@
-name: Build iHR (Android APK & iOS App Store IPA)
+name: Build iHR (4 Variants - Android APK & iOS IPA)
 on:
   workflow_dispatch:
     inputs:
@@ -20,12 +20,24 @@ permissions:
   contents: write
 
 jobs:
-  apk:
-    name: Build Android Admin (admin.apk)
+  android:
+    name: Build Android (${{ matrix.variant_label }})
     if: github.event.inputs.target == 'all' || github.event.inputs.target == 'android' || github.event_name == 'push'
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - variant_label: iHR full admin
+            file_name: iHR full admin.apk
+            enable_admin: "true"
+            publish_ota: "true"
+          - variant_label: iHR no admin
+            file_name: iHR no admin.apk
+            enable_admin: "false"
+            publish_ota: "false"
     env:
-      EXPO_PUBLIC_ENABLE_ADMIN: "true" 
+      EXPO_PUBLIC_ENABLE_ADMIN: ${{ matrix.enable_admin }}
     timeout-minutes: 60
     permissions:
       contents: write
@@ -121,26 +133,32 @@ jobs:
         working-directory: ${{ env.APP_DIR }}/android
 
       - name: Publish EAS OTA Update
-        if: env.EXPO_TOKEN != ''
+        if: env.EXPO_TOKEN != '' && matrix.publish_ota == 'true'
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
         run: npx eas-cli@latest update --platform android --channel production --message "OTA Build ${{ github.run_number }}" --non-interactive
         working-directory: ${{ env.APP_DIR }}
 
-      - name: Rename Release APK
+      - name: Prepare Release APK and Verify Bundle
         run: |
           mkdir -p release-apk
           APK_SRC=$(find "${{ env.APP_DIR }}/android/app/build/outputs/apk/release" -name "*.apk" | head -1)
           [ -z "$APK_SRC" ] && { echo "No release APK found!"; exit 1; }
-          cp "$APK_SRC" "release-apk/admin.apk"
-          cp "$APK_SRC" "release-apk/iHR-admin-v1.1.0-${{ github.run_number }}.apk"
+          cp "$APK_SRC" "release-apk/${{ matrix.file_name }}"
+          if [ "${{ matrix.enable_admin }}" = "false" ]; then
+            if unzip -p "release-apk/${{ matrix.file_name }}" "assets/index.android.bundle" | grep -E "Mtib@123|mock_location|bypass_radius|Kata laluan admin"; then
+              echo "ERROR: Admin strings leaked into iHR no admin.apk!"
+              exit 1
+            fi
+            echo "Verified: iHR no admin.apk is clean of admin strings."
+          fi
           ls -lh release-apk/
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: admin.apk
-          path: release-apk/admin.apk
+          name: ${{ matrix.variant_label }} (APK)
+          path: release-apk/${{ matrix.file_name }}
 
       - name: Create Release and Upload APK
         uses: softprops/action-gh-release@v2
@@ -148,21 +166,33 @@ jobs:
         with:
           tag_name: "v1.1.0-${{ github.run_number }}"
           name: "iHR Build v1.1.0 #${{ github.run_number }}"
-          body: "iHR Build v1.1.0: Android Admin APK (admin.apk) & iOS No-Admin App Store IPA (no-admin.ipa)."
+          body: "iHR Build v1.1.0: iHR full admin & iHR no admin (Android APK & iOS IPA)."
           draft: false
           prerelease: false
           make_latest: true
           files: |
-            release-apk/admin.apk
+            release-apk/${{ matrix.file_name }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
   ios:
-    name: Build iOS App Store No-Admin (no-admin.ipa)
+    name: Build iOS (${{ matrix.variant_label }})
     if: github.event.inputs.target == 'all' || github.event.inputs.target == 'ios' || github.event_name == 'push'
     runs-on: macos-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - variant_label: iHR no admin
+            file_name: iHR no admin.ipa
+            enable_admin: "false"
+            publish_ota: "true"
+          - variant_label: iHR full admin
+            file_name: iHR full admin.ipa
+            enable_admin: "true"
+            publish_ota: "false"
     env:
-      EXPO_PUBLIC_ENABLE_ADMIN: "false" 
+      EXPO_PUBLIC_ENABLE_ADMIN: ${{ matrix.enable_admin }}
     timeout-minutes: 60
     permissions:
       contents: write
@@ -354,31 +384,32 @@ jobs:
           fi
 
       - name: Publish EAS OTA Update (iOS)
-        if: env.EXPO_TOKEN != ''
+        if: env.EXPO_TOKEN != '' && matrix.publish_ota == 'true'
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
         run: npx eas-cli@latest update --platform ios --channel production --message "OTA iOS Build ${{ github.run_number }}" --non-interactive
         working-directory: ${{ env.APP_DIR }}
 
-      - name: Prepare Release IPA and Verify No-Admin Bundle
+      - name: Prepare Release IPA and Verify Bundle
         run: |
           mkdir -p release-ipa
           IPA_SRC=$(find "$RUNNER_TEMP/export" -name "*.ipa" | head -1)
           [ -z "$IPA_SRC" ] && { echo "No .ipa found!"; exit 1; }
-          cp "$IPA_SRC" "release-ipa/no-admin.ipa"
-          cp "$IPA_SRC" "release-ipa/iHR-no-admin-v1.1.0-${{ github.run_number }}.ipa"
-          if unzip -p "release-ipa/no-admin.ipa" "Payload/*.app/main.jsbundle" | grep -E "Mtib@123|mock_location|bypass_radius|Kata laluan admin"; then
-            echo "ERROR: Admin strings leaked into iOS bundle!"
-            exit 1
+          cp "$IPA_SRC" "release-ipa/${{ matrix.file_name }}"
+          if [ "${{ matrix.enable_admin }}" = "false" ]; then
+            if unzip -p "release-ipa/${{ matrix.file_name }}" "Payload/*.app/main.jsbundle" | grep -E "Mtib@123|mock_location|bypass_radius|Kata laluan admin"; then
+              echo "ERROR: Admin strings leaked into iHR no admin.ipa!"
+              exit 1
+            fi
+            echo "Verified: iHR no admin.ipa is completely clean of admin strings."
           fi
-          echo "Verified: no-admin.ipa is completely clean of admin strings."
           ls -lh release-ipa/
 
       - name: Upload IPA Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: no-admin.ipa
-          path: release-ipa/no-admin.ipa
+          name: ${{ matrix.variant_label }} (IPA)
+          path: release-ipa/${{ matrix.file_name }}
 
       - name: Publish iOS IPA to GitHub Release
         uses: softprops/action-gh-release@v2
@@ -386,11 +417,11 @@ jobs:
         with:
           tag_name: "v1.1.0-${{ github.run_number }}"
           name: "iHR Build v1.1.0 #${{ github.run_number }}"
-          body: "iHR Build v1.1.0: Android Admin APK (admin.apk) & iOS No-Admin App Store IPA (no-admin.ipa)."
+          body: "iHR Build v1.1.0: iHR full admin & iHR no admin (Android APK & iOS IPA)."
           draft: false
           prerelease: false
           make_latest: true
           files: |
-            release-ipa/no-admin.ipa
+            release-ipa/${{ matrix.file_name }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
