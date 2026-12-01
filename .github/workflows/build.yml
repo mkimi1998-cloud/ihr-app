@@ -21,9 +21,11 @@ permissions:
 
 jobs:
   apk:
-    name: Build Android (APK)
+    name: Build Android Admin (admin.apk)
     if: github.event.inputs.target == 'all' || github.event.inputs.target == 'android' || github.event_name == 'push'
     runs-on: ubuntu-latest
+    env:
+      EXPO_PUBLIC_ENABLE_ADMIN: "true" 
     timeout-minutes: 60
     permissions:
       contents: write
@@ -84,15 +86,18 @@ jobs:
           cat "$F"
         working-directory: ${{ env.APP_DIR }}
 
-      - name: Point Gradle at the SDK and harden downloads
+      - name: Configure Gradle for Legacy & Modern Android (Android 6.0+ / 32-bit & 64-bit)
         run: |
           echo "sdk.dir=$ANDROID_HOME" > android/local.properties
           {
+            echo "android.minSdkVersion=23"
+            echo "reactNativeArchitectures=armeabi-v7a,arm64-v8a,x86,x86_64"
             echo "systemProp.org.gradle.internal.http.connectionTimeout=180000"
             echo "systemProp.org.gradle.internal.http.socketTimeout=180000"
             echo "systemProp.org.gradle.internal.repository.max.retries=8"
             echo "systemProp.org.gradle.internal.repository.initial.backoff=2000"
           } >> android/gradle.properties
+          sed -i 's/minSdkVersion rootProject.ext.minSdkVersion/minSdkVersion 23/g' android/app/build.gradle || true
         working-directory: ${{ env.APP_DIR }}
 
       - uses: actions/cache@v4
@@ -127,14 +132,15 @@ jobs:
           mkdir -p release-apk
           APK_SRC=$(find "${{ env.APP_DIR }}/android/app/build/outputs/apk/release" -name "*.apk" | head -1)
           [ -z "$APK_SRC" ] && { echo "No release APK found!"; exit 1; }
-          cp "$APK_SRC" "release-apk/iHR-v1.1.0-${{ github.run_number }}.apk"
+          cp "$APK_SRC" "release-apk/admin.apk"
+          cp "$APK_SRC" "release-apk/iHR-admin-v1.1.0-${{ github.run_number }}.apk"
           ls -lh release-apk/
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: iHR-v1.1.0-${{ github.run_number }}.apk
-          path: release-apk/iHR-v1.1.0-${{ github.run_number }}.apk
+          name: admin.apk
+          path: release-apk/admin.apk
 
       - name: Create Release and Upload APK
         uses: softprops/action-gh-release@v2
@@ -142,19 +148,21 @@ jobs:
         with:
           tag_name: "v1.1.0-${{ github.run_number }}"
           name: "iHR Build v1.1.0 #${{ github.run_number }}"
-          body: "iHR Build v1.1.0: Android APK & iOS App Store IPA."
+          body: "iHR Build v1.1.0: Android Admin APK (admin.apk) & iOS No-Admin App Store IPA (no-admin.ipa)."
           draft: false
           prerelease: false
           make_latest: true
           files: |
-            release-apk/iHR-v1.1.0-${{ github.run_number }}.apk
+            release-apk/admin.apk
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
   ios:
-    name: Build iOS App Store IPA
+    name: Build iOS App Store No-Admin (no-admin.ipa)
     if: github.event.inputs.target == 'all' || github.event.inputs.target == 'ios' || github.event_name == 'push'
     runs-on: macos-latest
+    env:
+      EXPO_PUBLIC_ENABLE_ADMIN: "false" 
     timeout-minutes: 60
     permissions:
       contents: write
@@ -352,19 +360,25 @@ jobs:
         run: npx eas-cli@latest update --platform ios --channel production --message "OTA iOS Build ${{ github.run_number }}" --non-interactive
         working-directory: ${{ env.APP_DIR }}
 
-      - name: Prepare Release IPA
+      - name: Prepare Release IPA and Verify No-Admin Bundle
         run: |
           mkdir -p release-ipa
           IPA_SRC=$(find "$RUNNER_TEMP/export" -name "*.ipa" | head -1)
           [ -z "$IPA_SRC" ] && { echo "No .ipa found!"; exit 1; }
-          cp "$IPA_SRC" "release-ipa/iHR-v1.1.0-${{ github.run_number }}.ipa"
+          cp "$IPA_SRC" "release-ipa/no-admin.ipa"
+          cp "$IPA_SRC" "release-ipa/iHR-no-admin-v1.1.0-${{ github.run_number }}.ipa"
+          if unzip -p "release-ipa/no-admin.ipa" "Payload/*.app/main.jsbundle" | grep -E "Mtib@123|mock_location|bypass_radius|Kata laluan admin"; then
+            echo "ERROR: Admin strings leaked into iOS bundle!"
+            exit 1
+          fi
+          echo "Verified: no-admin.ipa is completely clean of admin strings."
           ls -lh release-ipa/
 
       - name: Upload IPA Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: iHR-v1.1.0-${{ github.run_number }}-ios-ipa
-          path: release-ipa/iHR-v1.1.0-${{ github.run_number }}.ipa
+          name: no-admin.ipa
+          path: release-ipa/no-admin.ipa
 
       - name: Publish iOS IPA to GitHub Release
         uses: softprops/action-gh-release@v2
@@ -372,11 +386,11 @@ jobs:
         with:
           tag_name: "v1.1.0-${{ github.run_number }}"
           name: "iHR Build v1.1.0 #${{ github.run_number }}"
-          body: "iHR Build v1.1.0: Android APK & iOS App Store IPA."
+          body: "iHR Build v1.1.0: Android Admin APK (admin.apk) & iOS No-Admin App Store IPA (no-admin.ipa)."
           draft: false
           prerelease: false
           make_latest: true
           files: |
-            release-ipa/iHR-v1.1.0-${{ github.run_number }}.ipa
+            release-ipa/no-admin.ipa
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
