@@ -82,6 +82,9 @@
             "targetSdkVersion": 34,
             "buildToolsVersion": "34.0.0",
             "usesCleartextTraffic": true
+            },
+            "ios": {
+            "deploymentTarget": "15.0"
           }
         }
       ]
