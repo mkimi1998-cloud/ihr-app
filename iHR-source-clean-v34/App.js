@@ -4155,7 +4155,7 @@ function Cam({ mode, sess, back, onOpenGen }) {
         qr_code: data,
         latitude: lat,
         longitude: lng,
-        radius_meters: 200;
+        radius_meters: 200,
         enforce_radius: isMocked ? 0 : 1,
         ...(ENABLE_ADMIN
           ? {
@@ -4189,7 +4189,7 @@ function Cam({ mode, sess, back, onOpenGen }) {
             qr_code: scanned[0].data,
             latitude: lat,
             longitude: lng,
-            radius_meters: 200;
+            radius_meters: 200,
             enforce_radius: isMocked ? 0 : 1,
             ...(ENABLE_ADMIN
               ? {
