@@ -114,6 +114,52 @@ jobs:
           sed -i 's/minSdkVersion rootProject.ext.minSdkVersion/minSdkVersion 23/g' android/app/build.gradle || true
         working-directory: ${{ env.APP_DIR }}
 
+      - name: Configure Android Release Keystore Signing
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        working-directory: ${{ env.APP_DIR }}
+        run: |
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ] && [ -n "$ANDROID_KEYSTORE_PASSWORD" ] && [ -n "$ANDROID_KEY_ALIAS" ] && [ -n "$ANDROID_KEY_PASSWORD" ]; then
+            echo "Decoding release keystore from ANDROID_KEYSTORE_BASE64..."
+            printf '%s' "$ANDROID_KEYSTORE_BASE64" | tr -d '\r\n ' | base64 -d > android/app/ihr-release.jks
+            ls -lh android/app/ihr-release.jks
+            {
+              echo ""
+              echo "MYAPP_UPLOAD_STORE_FILE=ihr-release.jks"
+              echo "MYAPP_UPLOAD_STORE_PASSWORD=$ANDROID_KEYSTORE_PASSWORD"
+              echo "MYAPP_UPLOAD_KEY_ALIAS=$ANDROID_KEY_ALIAS"
+              echo "MYAPP_UPLOAD_KEY_PASSWORD=$ANDROID_KEY_PASSWORD"
+            } >> android/gradle.properties
+            node -e '
+              const fs = require("fs");
+              const p = "android/app/build.gradle";
+              let g = fs.readFileSync(p, "utf8");
+              if (!g.includes("MYAPP_UPLOAD_STORE_FILE")) {
+                const releaseCfg = `
+        release {
+            if (project.hasProperty("MYAPP_UPLOAD_STORE_FILE")) {
+                storeFile file(MYAPP_UPLOAD_STORE_FILE)
+                storePassword MYAPP_UPLOAD_STORE_PASSWORD
+                keyAlias MYAPP_UPLOAD_KEY_ALIAS
+                keyPassword MYAPP_UPLOAD_KEY_PASSWORD
+            }
+        }`;
+                g = g.replace(/signingConfigs\s*\{/, "signingConfigs {" + releaseCfg);
+                g = g.replace(
+                  /(buildTypes\s*\{[\s\S]*?release\s*\{[\s\S]*?)signingConfig\s+signingConfigs\.debug/,
+                  "$1signingConfig signingConfigs.release"
+                );
+                fs.writeFileSync(p, g, "utf8");
+              }
+            '
+            echo "Release keystore signing configured."
+          else
+            echo "::warning::One or more Android signing secrets are missing — APK will fall back to debug signing."
+          fi
+
       - uses: actions/cache@v4
         with:
           path: |
@@ -133,6 +179,10 @@ jobs:
             echo "Retrying in 30s (try $((n+1)) of 3)..."; sleep 30
           done
         working-directory: ${{ env.APP_DIR }}/android
+
+      - name: Remove temporary keystore file
+        if: always()
+        run: rm -f "${{ env.APP_DIR }}/android/app/ihr-release.jks"
 
       - name: Publish EAS OTA Update
         if: env.EXPO_TOKEN != '' && matrix.publish_ota == 'true'
