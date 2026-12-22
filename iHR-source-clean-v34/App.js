@@ -445,7 +445,7 @@ const saveTagDetails = async (method, lat, lng, customAddress = '') => {
         address = `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
       }
     } else {
-      address = method === 'fr' ? 'Pengecaman Wajah (Tanpa Lokasi GPS)' : 'Koordinat GPS tidak tersedia';
+      address = method === 'fr' ? 'Pengecaman FR (Tanpa Lokasi GPS)' : 'Koordinat GPS tidak tersedia';
     }
     
     cur.push({ t: Date.now(), m: method, lat, lng, address });
@@ -913,7 +913,7 @@ function Dashboard({ sess, go, onSess, onLogout }) {
     if (m === 'fr') return (
       <>
         <MaterialIcons name="face" size={18} color={C.ink} style={{ opacity: 0.7 }} />
-        <Text style={{ color: C.mute, fontSize: 12, marginLeft: 6, fontWeight: '600' }}>Imbas Wajah (FR)</Text>
+        <Text style={{ color: C.mute, fontSize: 12, marginLeft: 6, fontWeight: '600' }}>Imbas FR (FR)</Text>
       </>
     );
     return null;
@@ -985,7 +985,7 @@ function Dashboard({ sess, go, onSess, onLogout }) {
       return;
     }
     
-    const labelOfMethod = (m) => (m === 'qr' ? 'Imbas QR' : m === 'fr' ? 'Pengecaman Wajah (FR)' : 'Geo Tagging');
+    const labelOfMethod = (m) => (m === 'qr' ? 'Imbas QR' : m === 'fr' ? 'Pengecaman FR (FR)' : 'Geo Tagging');
     if (detail) {
        const methodName = labelOfMethod(detail.m);
        speakMalay(`${title} pada pukul ${timeVal}, menggunakan kaedah ${methodName}, di ${detail.address || 'lokasi semasa'}.`);
@@ -1613,9 +1613,9 @@ const QuickActionBar = ({ go }) => {
     },
     {
       id: 'fr',
-      label: 'Imbas Wajah (FR)',
+      label: 'Imbas FR (FR)',
       icon: 'face',
-      hint: 'Buka pengecaman wajah bebas tangan untuk rekod kehadiran',
+      hint: 'Buka pengecaman FR bebas tangan untuk rekod kehadiran',
       bg: isDark ? '#1E1B4B' : '#EEF2FF',
       border: isDark ? '#6366F155' : '#C7D2FE',
       color: isDark ? '#A5B4FC' : '#4F46E5',
@@ -2961,7 +2961,7 @@ const ProfileView = ({ sess, back }) => {
     triggerVibrate(false);
     await SecureStore.setItemAsync('OKU_AUTO_SCAN_FR', String(val));
     if (val) {
-      speakMalay('Mod auto imbas wajah tanpa sentuh diaktifkan.');
+      speakMalay('Mod auto imbas FR tanpa sentuh diaktifkan.');
     }
   };
 
@@ -3182,17 +3182,17 @@ const ProfileView = ({ sess, back }) => {
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
             <View style={{ flex: 1, paddingRight: 10 }}>
               <Text style={{ fontSize: 14, fontWeight: '700', color: C.ink }}>
-                Auto-Imbas Wajah Tanpa Sentuh
+                Auto-Imbas FR Tanpa Sentuh
               </Text>
               <Text style={{ fontSize: 12, color: C.mute, marginTop: 2 }}>
-                Terus mula kiraan 3 saat & rekod kehadiran sebaik sahaja buka Wajah (FR)
+                Terus mula kiraan 3 saat & rekod kehadiran sebaik sahaja buka FR (FR)
               </Text>
             </View>
             <Switch
               value={okuAutoScan}
               onValueChange={toggleOkuAutoScan}
               trackColor={{ true: C.primary }}
-              accessibilityLabel="Auto-Imbas Wajah Tanpa Sentuh apabila skrin Wajah dibuka"
+              accessibilityLabel="Auto-Imbas FR Tanpa Sentuh apabila skrin FR dibuka"
             />
           </View>
           <Btn
@@ -3200,7 +3200,7 @@ const ProfileView = ({ sess, back }) => {
             label="Uji Panduan Suara OKU"
             onPress={() => {
               triggerVibrate(true);
-              speakMalay('Panduan suara aksesibiliti O K U aktif. Buka menu Wajah untuk merekod kehadiran secara bebas tangan.', true);
+              speakMalay('Panduan suara aksesibiliti O K U aktif. Buka menu FR untuk merekod kehadiran secara bebas tangan.', true);
             }}
             kind="ghost"
             a11yHint="Ketik dua kali untuk mendengar contoh panduan suara Bahasa Melayu"
@@ -3402,7 +3402,7 @@ function FaceRecognitionView({ sess, back }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const [ok, setOk] = useState('');
-  const [statusText, setStatusText] = useState('Letakkan wajah anda di dalam bingkai bujur');
+  const [statusText, setStatusText] = useState('Letakkan FR anda di dalam bingkai bujur');
   const [liveGpsAddress, setLiveGpsAddress] = useState('');
 
   // State Peranti FR (Lokasi GPS Peranti + Terminal FR)
@@ -3532,12 +3532,12 @@ function FaceRecognitionView({ sess, back }) {
         await SecureStore.setItemAsync(syncFlagKey, 'true').catch(() => {});
         if (!silent) {
           triggerVibrate(true);
-          setOk('Wajah rujukan berjaya dikemaskinikan daripada storan pelayan iHR.');
+          setOk('FR rujukan berjaya dikemaskinikan daripada storan pelayan iHR.');
         }
       } else if (!silent) {
         Alert.alert(
-          'Storan Wajah Pelayan',
-          'Tiada gambar wajah ditemui di pelayan lagi. Sila ambil gambar wajah anda dan tekan "Kemaskini Pelayan".'
+          'Storan FR Pelayan',
+          'Tiada gambar FR ditemui di pelayan lagi. Sila ambil gambar FR anda dan tekan "Kemaskini Pelayan".'
         );
       }
     } catch (e) {
@@ -3549,7 +3549,7 @@ function FaceRecognitionView({ sess, back }) {
 
   useEffect(() => {
     if (perm && !perm.granted) {
-      speakMalay('Sila benarkan akses kamera hadapan untuk pengecaman wajah.');
+      speakMalay('Sila benarkan akses kamera hadapan untuk pengecaman FR.');
       ask();
     }
   }, [perm]);
@@ -3567,9 +3567,9 @@ function FaceRecognitionView({ sess, back }) {
       const isAuto = autoPref === 'true';
       if (on) setOkuAutoEnabled(isAuto);
       if (isAuto) {
-        speakMalay('Mod terminal FR bebas tangan aktif. Halakan telefon ke wajah anda. Mengimbas secara automatik dalam 3 saat.');
+        speakMalay('Mod terminal FR bebas tangan aktif. Halakan telefon ke FR anda. Mengimbas secara automatik dalam 3 saat.');
       } else {
-        speakMalay('Terminal pengecaman wajah F R dibuka. Halakan kamera hadapan ke wajah anda, kemudian tekan butang imbas dan rekod wajah sekarang.');
+        speakMalay('Terminal pengecaman FR F R dibuka. Halakan kamera hadapan ke FR anda, kemudian tekan butang imbas dan rekod FR sekarang.');
       }
       await syncFromServerStorage(true);
     })();
@@ -3591,14 +3591,14 @@ function FaceRecognitionView({ sess, back }) {
   const captureFace = useCallback(async () => {
     try {
       setErr('');
-      setStatusText('Memproses pengecaman wajah…');
+      setStatusText('Memproses pengecaman FR…');
       const p = await ref.current?.takePictureAsync({
         quality: 0.45,
         skipProcessing: Platform.OS === 'android',
       });
       if (!p) {
-        setStatusText('Gagal merakam gambar wajah. Cuba semula.');
-        speakMalay('Gagal merakam gambar wajah. Sila cuba semula.');
+        setStatusText('Gagal merakam gambar FR. Cuba semula.');
+        speakMalay('Gagal merakam gambar FR. Sila cuba semula.');
         return null;
       }
       const resized = await ImageManipulator.manipulateAsync(
@@ -3608,11 +3608,11 @@ function FaceRecognitionView({ sess, back }) {
       );
       setShot(resized);
       triggerVibrate(false);
-      setStatusText('Wajah dirakam! Sedia untuk pengesahan Terminal FR.');
+      setStatusText('FR dirakam! Sedia untuk pengesahan Terminal FR.');
       return resized;
     } catch (e) {
-      setErr(e.message || 'Ralat kamera semasa merakam wajah.');
-      speakMalay('Ralat kamera semasa merakam wajah.');
+      setErr(e.message || 'Ralat kamera semasa merakam FR.');
+      speakMalay('Ralat kamera semasa merakam FR.');
       return null;
     }
   }, []);
@@ -3631,7 +3631,7 @@ function FaceRecognitionView({ sess, back }) {
         if (captured && shouldAutoSubmit) {
           await submitFaceAttendance(captured);
         } else if (captured) {
-          speakMalay('Gambar wajah berjaya dirakam. Tekan butang sahkan dan rekod kehadiran.');
+          speakMalay('Gambar FR berjaya dirakam. Tekan butang sahkan dan rekod kehadiran.');
         }
       })();
       return undefined;
@@ -3678,7 +3678,7 @@ function FaceRecognitionView({ sess, back }) {
     setSyncingServer(true);
     setErr('');
     setOk('');
-    setStatusText('Menyimpan & menyegerakkan wajah rujukan…');
+    setStatusText('Menyimpan & menyegerakkan FR rujukan…');
     try {
       const dataUri = `data:image/jpeg;base64,${target.base64}`;
       await saveCacheFile(`face_ref_${sess?.staff_no || 'DEFAULT'}`, dataUri);
@@ -3690,11 +3690,11 @@ function FaceRecognitionView({ sess, back }) {
       setServerSynced(true);
       await SecureStore.setItemAsync(syncFlagKey, 'true').catch(() => {});
       triggerVibrate(true);
-      setStatusText('Wajah rujukan aktif & dikemaskinikan!');
-      setOk('Wajah rujukan berjaya disimpan dan dikemaskinikan untuk Terminal FR.');
-      speakMalay('Wajah rujukan berjaya disimpan dan dikemaskinikan.');
+      setStatusText('FR rujukan aktif & dikemaskinikan!');
+      setOk('FR rujukan berjaya disimpan dan dikemaskinikan untuk Terminal FR.');
+      speakMalay('FR rujukan berjaya disimpan dan dikemaskinikan.');
     } catch (e) {
-      setErr(`Ralat semasa menyimpan wajah rujukan: ${e.message}`);
+      setErr(`Ralat semasa menyimpan FR rujukan: ${e.message}`);
     } finally {
       setSyncingServer(false);
     }
@@ -3706,7 +3706,7 @@ function FaceRecognitionView({ sess, back }) {
     }
     const target = capturedOverride || shot;
     if (!target?.base64) {
-      return setErr('Sila imbas atau ambil gambar wajah terlebih dahulu.');
+      return setErr('Sila imbas atau ambil gambar FR terlebih dahulu.');
     }
 
     setBusy(true);
@@ -3746,7 +3746,7 @@ function FaceRecognitionView({ sess, back }) {
         setBusy(false);
         const outMsg = `Anda berada di luar radius pejabat (${geoCheck.distanceMeters}m dari ${geoCheck.officeName}; had radius ${geoCheck.allowedRadius}m). Sila berada dalam kawasan pejabat untuk imbas FR.`;
         setStatusText('Di luar radius pejabat.');
-        speakMalay('Anda berada di luar radius pejabat. Sila masuk ke kawasan pejabat untuk merekod kehadiran wajah.');
+        speakMalay('Anda berada di luar radius pejabat. Sila masuk ke kawasan pejabat untuk merekod kehadiran FR.');
         return setErr(outMsg);
       }
     }
@@ -3834,7 +3834,7 @@ function FaceRecognitionView({ sess, back }) {
       }
 
       if (res && (res.success === false || res.status === 'error' || res.status === 'fail' || (typeof res === 'string' && /gagal|tidak sepadan|mismatch|invalid/i.test(res)))) {
-        throw new Error(typeof res === 'string' ? res : (res.message || 'Pengesahan wajah gagal. Wajah tidak sepadan dengan rekod pemilik akaun iHR.'));
+        throw new Error(typeof res === 'string' ? res : (res.message || 'Pengesahan FR gagal. FR tidak sepadan dengan rekod pemilik akaun iHR.'));
       }
 
       await addLocalTag('fr');
@@ -3869,7 +3869,7 @@ function FaceRecognitionView({ sess, back }) {
         ? res
         : (res?.message || `Kehadiran Peranti FR (${activeLoc}) berjaya direkodkan untuk No. Kad ${paddedCardNo}.`);
       setOk(okMsg);
-      speakMalay(`Berjaya! Kehadiran pengecaman wajah anda direkodkan di ${activeLoc} pada pukul ${nowTimeSpoken}.`);
+      speakMalay(`Berjaya! Kehadiran pengecaman FR anda direkodkan di ${activeLoc} pada pukul ${nowTimeSpoken}.`);
     } catch (e) {
       setStatusText('Pengesahan gagal. Sila cuba semula.');
       setErr(e.message);
@@ -3889,9 +3889,9 @@ function FaceRecognitionView({ sess, back }) {
   if (!perm?.granted) {
     return (
       <View style={{ flex: 1 }}>
-        <Top title="Pengecaman Wajah (FR)" onBack={back} />
+        <Top title="Pengecaman FR (FR)" onBack={back} />
         <View style={{ padding: 16, gap: 12 }}>
-          <Text style={{ color: C.ink }}>Tiada akses kamera hadapan untuk pengecaman wajah.</Text>
+          <Text style={{ color: C.ink }}>Tiada akses kamera hadapan untuk pengecaman FR.</Text>
           <Btn label="Benarkan Kamera" onPress={ask} />
         </View>
       </View>
@@ -3904,7 +3904,7 @@ function FaceRecognitionView({ sess, back }) {
   return (
     <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 32 }}>
       <Top
-        title="Pengecaman Wajah (FR)"
+        title="Pengecaman FR (FR)"
         onBack={back}
         onTitleLongPress={ENABLE_ADMIN ? () => setAskFrPwd(!askFrPwd) : undefined}
       />
@@ -3976,7 +3976,7 @@ function FaceRecognitionView({ sess, back }) {
                 {sess?.name || 'Pengguna'}
               </Text>
               <Text style={{ fontSize: 11, color: C.mute, marginTop: 2 }}>
-                No. Staf: {sess?.staff_no || '-'} · {serverSynced ? '☁️ Wajah Dikemaskini' : '📱 Sedia Imbas'}
+                No. Staf: {sess?.staff_no || '-'} · {serverSynced ? '☁️ FR Dikemaskini' : '📱 Sedia Imbas'}
               </Text>
             </View>
             <Pressable
@@ -3984,7 +3984,7 @@ function FaceRecognitionView({ sess, back }) {
               disabled={syncingServer}
               accessible={true}
               accessibilityRole="button"
-              accessibilityLabel="kemaskinikan wajah dengan storan pelayan"
+              accessibilityLabel="kemaskinikan FR dengan storan pelayan"
               style={{
                 width: 38,
                 height: 38,
@@ -4132,7 +4132,7 @@ function FaceRecognitionView({ sess, back }) {
                     setShot(null);
                     setErr('');
                     setOk('');
-                    setStatusText('Letakkan wajah anda di dalam bingkai bujur');
+                    setStatusText('Letakkan FR anda di dalam bingkai bujur');
                   }}
                 />
               </View>
@@ -4151,7 +4151,7 @@ function FaceRecognitionView({ sess, back }) {
           <View style={{ gap: 10 }}>
             <Btn
               icon="🤳"
-              label="Imbas & Rekod Wajah Sekarang"
+              label="Imbas & Rekod FR Sekarang"
               onPress={quickScanAndSubmit}
               busy={busy}
             />
@@ -4167,7 +4167,7 @@ function FaceRecognitionView({ sess, back }) {
                     setOk('');
                     setAutoSubmitAfterCountdown(true);
                     setCountdown(3);
-                    setStatusText('Kekalkan wajah anda di dalam bingkai…');
+                    setStatusText('Kekalkan FR anda di dalam bingkai…');
                   }}
                 />
               </View>
@@ -4175,7 +4175,7 @@ function FaceRecognitionView({ sess, back }) {
                 <Btn
                   kind="ghost"
                   icon="📸"
-                  label="Imbas Wajah"
+                  label="Imbas FR"
                   onPress={captureFace}
                 />
               </View>
@@ -4523,7 +4523,7 @@ function Cam({ mode, sess, back, onOpenGen }) {
       <View style={{ padding: 16, gap: 14 }}>
       {shot ? <Image source={{ uri: shot.uri }} style={s.cam} /> :
         <CameraView ref={ref} style={s.cam} facing={mode === 'qr' ? 'back' : 'front'} barcodeScannerSettings={{ barcodeTypes: ['qr'] }} onBarcodeScanned={mode === 'qr' ? onQr : undefined} />}
-      {mode === 'photo' ? (shot ? <><Btn icon="📤" label="Hantar gambar" onPress={sendPhoto} busy={busy} /><Btn kind="ghost" icon="🔄" label="Ambil semula" onPress={() => { setShot(null); setErr(''); setOk(''); }} /></> : <Btn icon="📷" label="Ambil Gambar" onPress={snap} />)
+      {mode === 'photo' ? (shot ? <><Btn icon="📤" label="Hantar" onPress={sendPhoto} busy={busy} /><Btn kind="ghost" icon="🔄" label="Ambil semula" onPress={() => { setShot(null); setErr(''); setOk(''); }} /></> : <Btn icon="📷" label="Ambil Gambar" onPress={snap} />)
         : (done && !busy ? <Btn kind="ghost" icon="🔄" label="Imbas semula" onPress={() => { setDone(false); setErr(''); setOk(''); }} /> : <Text style={s.hint}>{busy ? 'Menghantar…' : 'Halakan kamera ke kod QR.'}</Text>)}
       <Err msg={err} /><Ok msg={ok} />
       {mode === 'photo' ? (
