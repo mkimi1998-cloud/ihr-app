@@ -913,7 +913,7 @@ function Dashboard({ sess, go, onSess, onLogout }) {
     if (m === 'fr') return (
       <>
         <MaterialIcons name="face" size={18} color={C.ink} style={{ opacity: 0.7 }} />
-        <Text style={{ color: C.mute, fontSize: 12, marginLeft: 6, fontWeight: '600' }}>Imbas Wajah (FR)</Text>
+        <Text style={{ color: C.mute, fontSize: 12, marginLeft: 6, fontWeight: '600' }}>Imbas(FR)</Text>
       </>
     );
     return null;
@@ -4523,7 +4523,7 @@ function Cam({ mode, sess, back, onOpenGen }) {
       <View style={{ padding: 16, gap: 14 }}>
       {shot ? <Image source={{ uri: shot.uri }} style={s.cam} /> :
         <CameraView ref={ref} style={s.cam} facing={mode === 'qr' ? 'back' : 'front'} barcodeScannerSettings={{ barcodeTypes: ['qr'] }} onBarcodeScanned={mode === 'qr' ? onQr : undefined} />}
-      {mode === 'photo' ? (shot ? <><Btn icon="📤" label="Hantar gambar" onPress={sendPhoto} busy={busy} /><Btn kind="ghost" icon="🔄" label="Ambil semula" onPress={() => { setShot(null); setErr(''); setOk(''); }} /></> : <Btn icon="📷" label="Ambil Gambar" onPress={snap} />)
+      {mode === 'photo' ? (shot ? <><Btn icon="📤" label="Hantar" onPress={sendPhoto} busy={busy} /><Btn kind="ghost" icon="🔄" label="Ambil semula" onPress={() => { setShot(null); setErr(''); setOk(''); }} /></> : <Btn icon="📷" label="Ambil Gambar" onPress={snap} />)
         : (done && !busy ? <Btn kind="ghost" icon="🔄" label="Imbas semula" onPress={() => { setDone(false); setErr(''); setOk(''); }} /> : <Text style={s.hint}>{busy ? 'Menghantar…' : 'Halakan kamera ke kod QR.'}</Text>)}
       <Err msg={err} /><Ok msg={ok} />
       {mode === 'photo' ? (
