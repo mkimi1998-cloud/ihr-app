@@ -3244,7 +3244,7 @@ const ProfileView = ({ sess, back }) => {
               value={okuVoice}
               onValueChange={toggleOkuVoice}
               trackColor={{ true: C.primary }}
-              accessibilityLabel="Panduan Suara Bahasa Melayu untuk pengguna OKU penglihatan"
+              accessibilityLabel="Panduan Suara Bahasa Melayu untuk pengguna OKU"
             />
           </View>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
