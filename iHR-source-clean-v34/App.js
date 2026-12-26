@@ -472,8 +472,10 @@ const saveTagDetails = async (method, lat, lng, customAddress = '') => {
       address = method === 'fr' ? 'Pengecaman Wajah (Tanpa Lokasi GPS)' : 'Koordinat GPS tidak tersedia';
     }
     
-    cur.push({ t: Date.now(), m: method, lat, lng, address });
-    await SecureStore.setItemAsync(key, JSON.stringify(cur.slice(-10)));
+    const entry = { t: Date.now(), m: method, lat, lng, address };
+    cur.push(entry);
+    const keepList = cur.length > 50 ? [cur[0], ...cur.slice(-49)] : cur;
+    await SecureStore.setItemAsync(key, JSON.stringify(keepList));
   } catch (e) { console.log("Ralat simpan tag details:", e); }
 };
 const ThemeCtx = createContext(null);
@@ -999,9 +1001,23 @@ function Dashboard({ sess, go, onSess, onLogout }) {
     const timeVal = isFirst ? first : last;
     const legacyMethod = isFirst ? firstM : lastM;
     const targetMs = isFirst ? firstMs : lastMs;
+    const findClosestDetail = (list, ms, maxDiff = 300000) => {
+      if (ms == null || !Array.isArray(list) || !list.length) return null;
+      let best = null;
+      let bestDiff = maxDiff + 1;
+      for (const item of list) {
+        if (item?.t == null) continue;
+        const diff = Math.abs(item.t - ms);
+        if (diff <= maxDiff && diff < bestDiff) {
+          best = item;
+          bestDiff = diff;
+        }
+      }
+      return best;
+    };
     const detail = isFirst
-      ? (tagDetails.find((d) => targetMs != null && Math.abs(d.t - targetMs) <= 180000) || tagDetails[0] || null)
-      : ([...tagDetails].reverse().find((d) => targetMs != null && Math.abs(d.t - targetMs) <= 180000) || null);
+      ? (findClosestDetail(tagDetails, targetMs) || (targetMs == null ? (tagDetails[0] || null) : null))
+      : findClosestDetail([...tagDetails].reverse(), targetMs);
     const rawPortalLoc = isFirst ? portalToday?.inLocation : portalToday?.outLocation;
     const portalLoc = rawPortalLoc && !/^tempat\s*\/\s*jenis$/i.test(rawPortalLoc.trim()) ? rawPortalLoc : '';
     if (!timeVal || timeVal === '—') {
@@ -1127,15 +1143,9 @@ function Dashboard({ sess, go, onSess, onLogout }) {
         {C.uiStyle === 'classic' ? (
         <View style={[s.card, { borderWidth: 1.5, borderColor: C.primary + '40', borderRadius: 24, padding: 20, shadowOpacity: 0.08, shadowRadius: 12, elevation: 4 }]}>
           <View style={{ alignItems: 'center' }}>
-            <Text style={{ fontSize: 11, color: C.primary, fontWeight: '700', marginBottom: 4, textTransform: 'uppercase', letterSpacing: 0.4 }}>
+            <Text style={{ fontSize: 11, color: C.primary, fontWeight: '700', marginBottom: 12, textTransform: 'uppercase', letterSpacing: 0.4 }}>
               {now.toLocaleDateString('ms-MY', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
             </Text>
-            <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 12, gap: 6 }}>
-              <MaterialIcons name="access-time" size={15} color={C.mute} />
-              <Text style={{ fontSize: 16, fontWeight: '800', color: C.ink, letterSpacing: 0.5, fontVariant: ['tabular-nums'] }}>
-                {now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
-              </Text>
-            </View>
             <Pressable onLongPress={() => Alert.alert('Medan data pelayan', data ? `${Object.keys(data).join(', ')}\n\nstaff_data: ${Object.keys(sd).join(', ') || '-'}\n\nGambar: ${photo ? 'dijumpai' : 'tiada'}` : 'Tiada data')}>
               <View style={[s.ring, { borderColor: ring }]}><View style={s.ringIn}>
                 {photo && !badPhoto ? <Image source={photo.startsWith('data:') ? { uri: photo } : { uri: photo, headers: { imei: String(deviceId()) } }} style={s.ringImg} resizeMode="cover" onError={() => setBadPhoto(true)} /> : <Text style={s.ringT}>{name.trim()[0]?.toUpperCase() || 'I'}</Text>}
@@ -1173,12 +1183,7 @@ function Dashboard({ sess, go, onSess, onLogout }) {
             <Text style={{ fontSize: 11, color: 'rgba(255,255,255,0.88)', fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5 }}>
               {now.toLocaleDateString('ms-MY', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}
             </Text>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: 'rgba(255,255,255,0.18)', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 99 }}>
-              <MaterialIcons name="access-time" size={13} color="#FFFFFF" />
-              <Text style={{ fontSize: 12, fontWeight: '800', color: '#FFFFFF', letterSpacing: 0.4, fontVariant: ['tabular-nums'] }}>
-                {now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
-              </Text>
-            </View>
+
           </View>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
             <Pressable onLongPress={() => Alert.alert('Medan data pelayan', data ? `${Object.keys(data).join(', ')}\n\nstaff_data: ${Object.keys(sd).join(', ') || '-'}\n\nGambar: ${photo ? 'dijumpai' : 'tiada'}` : 'Tiada data')}>
